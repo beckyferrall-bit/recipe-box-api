@@ -1,4 +1,21 @@
-"""Create and seed recipes.db. Run once after cloning: python init_db.py"""
+S
+CHEMA = """
+CREATE TABLE IF NOT EXISTS recipes (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL UNIQUE,
+    ingredients TEXT NOT NULL,
+    instructions TEXT NOT NULL DEFAULT '',
+    is_public INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    full_name TEXT,
+    password_hash TEXT NOT NULL
+);
+""""""Create and seed recipes.db. Run once after cloning: python init_db.py"""
 
 import sqlite3
 
