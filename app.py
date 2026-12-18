@@ -8,6 +8,8 @@ That is the point: you will add both, lesson by lesson, in Units 2 and 3.
 import sqlite3
 
 from flask import Flask, g, jsonify, request
+from security import hash_password
+
 
 DATABASE = "recipes.db"
 
@@ -127,6 +129,51 @@ def delete_recipe(recipe_id):
         return jsonify({"error": "recipe not found"}), 404
     return "", 204
 
+@app.post("/register")
+def register():
+    data = request.get_json(silent=True)
+    if (
+        not data
+        or not data.get("username")
+        or not data.get("email")
+        or not data.get("password")
+    ):
+        return jsonify({"error": "username, email, and password are required"}), 400
+
+    username = data["username"]
+    email = data["email"]
+    full_name = data.get("full_name")
+    password = data["password"]
+
+    password_hash = hash_password(password)
+
+    db = get_db()
+    try:
+        cur = db.execute(
+            "INSERT INTO users (username, email, full_name, password_hash)"
+            " VALUES (?, ?, ?, ?)",
+            (username, email, full_name, password_hash),
+        )
+        db.commit()
+    except sqlite3.IntegrityError:
+        return jsonify({"error": "username or email already exists"}), 409
+
+    new_user = db.execute(
+        "SELECT id, username, email, full_name FROM users WHERE id = ?",
+        (cur.lastrowid,),
+    ).fetchone()
+
+    return (
+        jsonify(
+            {
+                "id": new_user["id"],
+                "username": new_user["username"],
+                "email": new_user["email"],
+                "full_name": new_user["full_name"],
+            }
+        ),
+        201,
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
