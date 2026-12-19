@@ -8,7 +8,7 @@ That is the point: you will add both, lesson by lesson, in Units 2 and 3.
 import sqlite3
 
 from flask import Flask, g, jsonify, request
-from security import hash_password
+from security import hash_password, verify_password
 
 
 DATABASE = "recipes.db"
@@ -173,6 +173,38 @@ def register():
             }
         ),
         201,
+    )
+
+@app.post("/login")
+def login():
+    data = request.get_json(silent=True)
+    if not data or not data.get("username") or not data.get("password"):
+        return jsonify({"error": "username and password are required"}), 400
+
+    username = data["username"]
+    password = data["password"]
+
+    db = get_db()
+    user = db.execute(
+        "SELECT id, username, email, full_name, password_hash FROM users WHERE username = ?",
+        (username,),
+    ).fetchone()
+
+    # If user not found or password doesn't match, return the SAME response
+    if not user or not verify_password(user["password_hash"], password):
+        return jsonify({"error": "Invalid credentials"}), 401
+
+    # Success: return safe identity info (no password or hash)
+    return (
+        jsonify(
+            {
+                "id": user["id"],
+                "username": user["username"],
+                "email": user["email"],
+                "full_name": user["full_name"],
+            }
+        ),
+        200,
     )
 
 if __name__ == "__main__":
